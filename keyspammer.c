@@ -30,7 +30,7 @@
 /* Update manifest URL. Override at runtime with the ini key "updateUrl". */
 #ifndef UPDATE_MANIFEST_URL
 #define UPDATE_MANIFEST_URL \
-    L"https://github.com/YOURNAME/KeySpammer/releases/latest/download/version.ini"
+    L"https://github.com/KONGYAPFONG/KeySpammer/releases/latest/download/version.ini"
 #endif
 
 /* ---- layout ---- */
