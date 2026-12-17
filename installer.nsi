@@ -1,12 +1,12 @@
 ; Key Spammer - NSIS installer (per-machine, Program Files)
-; Build:  makensis -DVERSION=1.1.0.0 installer.nsi
+; Build:  makensis -DVERSION=1.2.0.0 installer.nsi
 
 Unicode true
 !include "MUI2.nsh"
 !include "FileFunc.nsh"
 
 !ifndef VERSION
-  !define VERSION "1.1.0.0"
+  !define VERSION "1.2.0.0"
 !endif
 
 !define APP_NAME   "Key Spammer"
