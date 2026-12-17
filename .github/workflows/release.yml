@@ -1,0 +1,75 @@
+name: Build & Release
+
+# Bump the version in keyspammer.c and push to main -> a new GitHub Release is
+# published automatically, which is exactly what the in-app updater looks for.
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:        # lets you trigger a release manually too
+
+permissions:
+  contents: write           # required to create releases
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mingw-w64 nsis
+
+      - name: Read version from source
+        id: v
+        run: |
+          VERSION=$(grep -oP 'APP_VERSION\s+L"\K[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+' keyspammer.c)
+          if [ -z "$VERSION" ]; then echo "Could not read APP_VERSION"; exit 1; fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VERSION"       >> "$GITHUB_OUTPUT"
+
+      - name: Skip if this release already exists
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "${{ steps.v.outputs.tag }}" >/dev/null 2>&1; then
+            echo "exists=true"  >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build app
+        if: steps.check.outputs.exists == 'false'
+        run: |
+          x86_64-w64-mingw32-windres keyspammer.rc -O coff -o keyspammer.res
+          x86_64-w64-mingw32-gcc -O2 -mwindows -static -static-libgcc \
+            keyspammer.c keyspammer.res -o KeySpammer.exe \
+            -luser32 -lgdi32 -lwinmm -ladvapi32 -lurlmon -lshell32 -lole32
+
+      - name: Build setup installer
+        if: steps.check.outputs.exists == 'false'
+        run: makensis -DVERSION=${{ steps.v.outputs.version }} installer.nsi
+
+      - name: Generate update manifest (version.ini)
+        if: steps.check.outputs.exists == 'false'
+        run: |
+          SHA=$(sha256sum KeySpammer.exe | cut -d' ' -f1)
+          VERSION="${{ steps.v.outputs.version }}"
+          TAG="${{ steps.v.outputs.tag }}"
+          URL="https://github.com/${{ github.repository }}/releases/download/$TAG/KeySpammer.exe"
+          printf '[update]\nversion=%s\nurl=%s\nsha256=%s\n' "$VERSION" "$URL" "$SHA" > version.ini
+          echo "----- version.ini -----"
+          cat version.ini
+
+      - name: Publish release
+        if: steps.check.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ steps.v.outputs.tag }}" \
+            --title "Key Spammer ${{ steps.v.outputs.version }}" \
+            --notes "Automated release for Key Spammer ${{ steps.v.outputs.version }}." \
+            KeySpammer.exe KeySpammerSetup.exe version.ini
