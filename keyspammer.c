@@ -24,7 +24,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#define APP_VERSION      L"1.1.0.0"
+#define APP_VERSION      L"1.1.0.1"
 #define APP_NAME         L"Key Spammer"
 
 /* Update manifest URL. Override at runtime with the ini key "updateUrl". */
